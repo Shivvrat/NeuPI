@@ -4,6 +4,31 @@ All notable changes to NeuPI. Versions follow [semantic versioning](https://semv
 each release is on [PyPI](https://pypi.org/project/neupi/) and
 [GitHub](https://github.com/Shivvrat/NeuPI/releases).
 
+## Unreleased
+
+### Changed
+- `make_query_masks` and `QueryDataset.from_split` without `seed` draw the split from torch's
+  global random number generator, so unseeded calls differ and follow `torch.manual_seed`.
+  Before, every unseeded call returned the same split. Seeded calls are unchanged.
+- `OAUAI` requires `threshold` strictly between 0 and 1 and raises `ValueError` otherwise.
+
+### Fixed
+- `SinglePassInferenceEngine.run` puts the model in eval mode on every call, so a model trained
+  after the engine was built no longer runs with batch statistics or dropout.
+- `mark_unobserved` and `evaluate_log_likelihood` accept boolean and integer assignments: unobserved
+  variables were scored as 1 instead of summed out (boolean) or raised an error (integer).
+- Time limits reject NaN, which was accepted and never expired.
+- `time_limit_reached` is True only when the time limit could cut the work short: ITSELF refinement,
+  or a discretizer that takes a deadline. Thresholding with an expired budget no longer reports it.
+- `ThresholdDiscretizer` keeps evidence values when given `evidence_mask`; a threshold of 0
+  turned evidence 0 into 1.
+- `GUIDETrainer` leaves out of the student's loss the queries whose database answer has zero
+  probability so far, instead of training them toward all-zero labels.
+- `GUIDETrainer.fit` keeps the loader's sampler or batch sampler (custom samplers were replaced by
+  sequential order, and batch samplers failed) and raises a clear error for unbatched loaders.
+- Docs: the README and the methods page list only the methods the library implements, and the
+  discretization notebook names `OAUAI` and passes the masks to the discretizers in the right order.
+
 ## 1.5.0 (2026-11-13)
 
 ### New

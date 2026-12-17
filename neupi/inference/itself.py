@@ -82,7 +82,8 @@ class ITSELF_Engine(BaseInferenceModule):
         `BestOfDiscretizer`), since thresholding needs no time.
 
     `run` also returns, per batch, ``elapsed_seconds``, ``refinement_steps_run`` and
-    ``time_limit_reached``.
+    ``time_limit_reached``: whether the budget stopped refinement early or the discretizer's
+    deadline had passed when it returned (only for a discretizer that takes a deadline).
 
     References
     ----------
@@ -292,6 +293,8 @@ class ITSELF_Engine(BaseInferenceModule):
         timing = {
             "elapsed_seconds": time.monotonic() - start,
             "refinement_steps_run": steps_run,
-            "time_limit_reached": cut_by_time or expired(discretizer_deadline),
+            # Refinement stopped by the budget, or a discretizer that takes a deadline ran out
+            "time_limit_reached": cut_by_time
+            or (accepts_deadline(self.discretizer) and expired(discretizer_deadline)),
         }
         return final_assignment, temp_model, timing

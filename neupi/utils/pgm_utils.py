@@ -51,12 +51,15 @@ def mark_unobserved(assignments: torch.Tensor, unobs_mask: torch.Tensor) -> torc
     Gradients do not flow to the replaced positions.
 
     Args:
-        assignments (torch.Tensor): Shape (batch_size, num_variables).
+        assignments (torch.Tensor): Shape (batch_size, num_variables). Boolean and integer
+            assignments are converted to floating point, since NaN needs a float type.
         unobs_mask (torch.Tensor): Boolean mask of the unobserved variables. Same shape.
 
     Returns:
-        torch.Tensor: A new tensor with NaN at the unobserved positions.
+        torch.Tensor: A new floating-point tensor with NaN at the unobserved positions.
     """
+    if not assignments.is_floating_point():
+        assignments = assignments.to(torch.get_default_dtype())
     return torch.where(unobs_mask.bool(), torch.full_like(assignments, float("nan")), assignments)
 
 

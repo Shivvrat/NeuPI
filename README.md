@@ -5,7 +5,7 @@
 
 NeuPI is a PyTorch-based library for solving inference tasks in Probabilistic Models (PMs) using neural network solvers. It provides a modular framework for training neural models in a self-supervised fashion, where the Probabilistic Model itself provides the supervisory signal.
 
-This approach eliminates the need for labeled training data, enabling neural networks to learn to solve tasks like Most Probable Explanation (MPE), Constrained MPE, and Marginal MAP by directly optimizing for the log-likelihood of their proposed solutions.
+This approach eliminates the need for labeled training data, enabling neural networks to learn to solve tasks like Most Probable Explanation (MPE) and Marginal MAP by directly optimizing for the log-likelihood of their proposed solutions.
 
 ## Documentation
 
@@ -238,7 +238,7 @@ In addition, cite the relevant papers that introduce the core methods implemente
 }
 ```
 
-* **Single-Pass Inference** and neural embedding techniques for Constrained MPE:
+* **Single-Pass Inference** and threshold discretization, introduced for constrained MPE:
 
 ```bibtex
 @inproceedings{aryaLearningSolveConstrained2024,
@@ -270,7 +270,7 @@ In addition, cite the relevant papers that introduce the core methods implemente
 
 ```
 
-* **Single-Pass Inference** and better embedding and discretization techniques for inference over probabilistic graphical models:
+* **Single-Pass Inference** and the **k-Nearest** and **OAUAI** discretizers for MPE inference over probabilistic graphical models:
 
 ```bibtex
 @inproceedings{aryaSINEScalableMPE2025,

@@ -31,7 +31,8 @@ class OAUAI(BaseDiscretizer):
                           A float in (0, 1) is a fraction of each query's query
                           variables (ceil(k * num_query_vars), at least 1), so k varies
                           per query. An int k is capped at the number of query variables.
-        threshold (float): The baseline threshold for comparison. Defaults to 0.5.
+        threshold (float): The baseline threshold for comparison, strictly between 0 and 1.
+                          Defaults to 0.5.
         max_k (int, optional): Upper limit on the per-query k. The SINE paper uses at most
                           1/4 of the query variables or 200, whichever is smaller:
                           ``k=0.25, max_k=200``.
@@ -62,6 +63,10 @@ class OAUAI(BaseDiscretizer):
     ):
         super().__init__()
         validate_k(k, max_k)
+        # 0 and 1 would put the center of the uncertainty ranking, logit(threshold), at -inf
+        # or inf, and 0 would also turn evidence 0 into 1
+        if not 0.0 < threshold < 1.0:
+            raise ValueError(f"threshold must be strictly between 0 and 1, got {threshold!r}.")
         self.time_limit = validate_time_limit(time_limit)
         if oracle is None and isinstance(k, numbers.Integral) and min(k, max_k or k) > 10:
             print(f"Warning: k={k} may lead to slow performance (2^{k} evaluations per sample).")

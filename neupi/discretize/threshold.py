@@ -16,7 +16,9 @@ class ThresholdDiscretizer(BaseDiscretizer):
 
     Args:
         threshold (float): The threshold value. Values >= threshold will be 1,
-                           and values < threshold will be 0. Defaults to 0.5.
+                           and values < threshold will be 0. Defaults to 0.5. If
+                           `evidence_mask` is given, the evidence positions keep their
+                           values, whatever the threshold.
 
     References
     ----------
@@ -46,12 +48,20 @@ class ThresholdDiscretizer(BaseDiscretizer):
 
         Args:
             prob_outputs (torch.Tensor): A tensor of probabilities, typically the
-                                         output of a sigmoid function.
+                                         output of a sigmoid function, with the evidence
+                                         values (0 or 1) at the evidence positions.
+            evidence_mask (torch.Tensor, optional): The evidence positions, which keep
+                                         their values from `prob_outputs` (rounded to 0 or 1).
 
         Returns:
             torch.Tensor: A tensor of binary assignments (0s and 1s) with the same
                           shape as the input, on the same device.
         """
-        return (prob_outputs >= self.threshold).to(
+        assignments = (prob_outputs >= self.threshold).to(
             dtype=prob_outputs.dtype, device=prob_outputs.device
         )
+        if evidence_mask is not None:
+            # A threshold of 0 would otherwise turn evidence 0 into 1
+            evidence_values = (prob_outputs >= 0.5).to(assignments.dtype)
+            assignments = torch.where(evidence_mask.bool(), evidence_values, assignments)
+        return assignments

@@ -13,7 +13,8 @@ from typing import Any, Callable, Dict, Optional, Union
 def validate_time_limit(time_limit: Optional[float], name: str = "time_limit") -> Optional[float]:
     if time_limit is None:
         return None
-    if not isinstance(time_limit, (int, float)) or isinstance(time_limit, bool) or time_limit < 0:
+    # `not time_limit >= 0` also rejects NaN, which would never expire
+    if not isinstance(time_limit, (int, float)) or isinstance(time_limit, bool) or not time_limit >= 0:
         raise ValueError(f"{name} must be None or a non-negative number of seconds.")
     return float(time_limit)
 

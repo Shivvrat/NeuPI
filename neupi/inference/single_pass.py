@@ -8,6 +8,7 @@ from neupi.core.inference_module import BaseInferenceModule
 from neupi.registry import register
 from neupi.utils.pgm_utils import apply_evidence
 from neupi.utils.timing import (
+    accepts_deadline,
     call_discretizer,
     deadline_from,
     expired,
@@ -38,7 +39,9 @@ class SinglePassInferenceEngine(BaseInferenceModule):
             alone, in addition to `time_limit`: a number of seconds, or a percentage of
             `time_limit` such as ``"50%"``.
 
-    `run` also returns, per batch, ``elapsed_seconds`` and ``time_limit_reached``.
+    `run` also returns, per batch, ``elapsed_seconds`` and ``time_limit_reached``: whether
+    the discretizer's deadline had passed when it returned, so that it may have returned its
+    incumbent. A discretizer that takes no deadline (thresholding) is never cut short.
 
     References
     ----------
@@ -85,8 +88,11 @@ class SinglePassInferenceEngine(BaseInferenceModule):
                 - 'prob_outputs': Probabilities after sigmoid activation.
                 - 'final_assignments': Final assignments after applying evidence.
                 - 'elapsed_seconds': Time taken per batch, shape (num_batches,).
-                - 'time_limit_reached': Per batch, whether a time limit cut the search short.
+                - 'time_limit_reached': Per batch, whether the discretizer's deadline had
+                  passed when it returned (it may then have returned its incumbent).
         """
+        # The model may have been trained (put in train mode) since the engine was built
+        self.model.eval()
         all_raw_outputs: List[torch.Tensor] = []
         all_prob_outputs: List[torch.Tensor] = []
         all_final_assignments: List[torch.Tensor] = []
@@ -146,6 +152,7 @@ class SinglePassInferenceEngine(BaseInferenceModule):
         )
         timing = {
             "elapsed_seconds": time.monotonic() - start,
-            "time_limit_reached": expired(discretizer_deadline),
+            # Only a discretizer that takes a deadline can be cut short
+            "time_limit_reached": accepts_deadline(self.discretizer) and expired(discretizer_deadline),
         }
         return raw_predictions, prob_predictions, final_assignments, timing

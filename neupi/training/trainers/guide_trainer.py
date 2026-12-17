@@ -3,7 +3,7 @@ from typing import Any, Callable, Dict, Optional, Union
 
 import torch
 import torch.nn.functional as F
-from torch.utils.data import DataLoader, Dataset, RandomSampler
+from torch.utils.data import DataLoader, Dataset
 
 from neupi.discretize.threshold import ThresholdDiscretizer
 from neupi.inference.itself import ITSELF_Engine
@@ -49,7 +49,8 @@ class GUIDETrainer(SelfSupervisedTrainer):
        replaces the query's entry in a database DB if it has a lower loss (higher
        log-likelihood);
     3. S takes `student_steps` gradient steps on the binary cross-entropy between its outputs
-       for the query variables and the DB assignments;
+       for the query variables and the DB assignments (queries whose DB entry has zero
+       probability so far are left out);
     4. T is set to S.
 
     At the start T and S are initialized independently and DB is empty. The database
@@ -173,9 +174,12 @@ class GUIDETrainer(SelfSupervisedTrainer):
         labels = self.db_assignments[index].to(
             self.device, evidence_data.dtype if evidence_data.is_floating_point() else torch.float32
         )
-        query = query_mask.bool()
+        # Queries whose database holds no answer of positive probability yet (loss still
+        # infinite) have no label to learn from
+        has_answer = torch.isfinite(self.db_loss[index]).to(self.device)
+        query = query_mask.bool() & has_answer.unsqueeze(1)
         if not query.any():
-            # No query variables in this mini-batch: nothing to learn
+            # No query variables with a label in this mini-batch: nothing to learn
             self.teacher.load_state_dict(self.model.state_dict())
             return 0.0
         for _ in range(self.student_steps):
@@ -203,8 +207,8 @@ class GUIDETrainer(SelfSupervisedTrainer):
     ):
         """
         Trains the student with GUIDE; the arguments are those of `SelfSupervisedTrainer.fit`.
-        `dataloader` must iterate over a dataset of fixed queries (its batch size and
-        shuffling are kept).
+        `dataloader` must iterate over a dataset of fixed queries in batches; its batches
+        (batch size, shuffling, sampler or batch sampler) are kept.
         """
         dataset = dataloader.dataset
         num_examples = len(dataset)  # type: ignore[arg-type]
@@ -212,13 +216,19 @@ class GUIDETrainer(SelfSupervisedTrainer):
             num_vars = dataset[0][0].shape[-1]
             self.db_assignments = torch.zeros(num_examples, num_vars)
             self.db_loss = torch.full((num_examples,), float("inf"), dtype=torch.float64)
+        if dataloader.batch_sampler is None:
+            raise ValueError("GUIDETrainer needs a DataLoader that makes batches (batch_size is None).")
+        # The same batch sampler over the same indices keeps the loader's batches and order
         indexed = DataLoader(
             _Indexed(dataset),
-            batch_size=dataloader.batch_size,
-            shuffle=isinstance(dataloader.sampler, RandomSampler),
-            drop_last=dataloader.drop_last,
+            batch_sampler=dataloader.batch_sampler,
             num_workers=dataloader.num_workers,
             pin_memory=dataloader.pin_memory,
+            timeout=dataloader.timeout,
+            worker_init_fn=dataloader.worker_init_fn,
+            prefetch_factor=dataloader.prefetch_factor,
+            persistent_workers=dataloader.persistent_workers,
+            multiprocessing_context=dataloader.multiprocessing_context,
             generator=dataloader.generator,
             collate_fn=_index_collate(dataloader.collate_fn),
         )

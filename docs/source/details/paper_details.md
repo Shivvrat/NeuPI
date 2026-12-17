@@ -9,7 +9,7 @@
 
 ---
 
-#### 🔹 *Single-Pass Inference* & Neural Embeddings for Constrained MPE
+#### 🔹 *Single-Pass Inference* & Threshold Discretization, introduced for Constrained MPE
 
 **Arya, Shivvrat**, **Rahman, Tahrima**, and **Gogate, Vibhav**.
 **"Learning to Solve the Constrained Most Probable Explanation Task in Probabilistic Graphical Models."**
@@ -25,7 +25,7 @@
 
 ---
 
-#### 🔹 *SINE*: Enhanced Neural Embeddings and Discretization for Probabilistic Graphical Models
+#### 🔹 *SINE*: k-Nearest and OAUAI Discretization for Probabilistic Graphical Models
 
 **Arya, Shivvrat**, **Rahman, Tahrima**, and **Gogate, Vibhav Giridhar**.
 **"SINE: Scalable MPE Inference for Probabilistic Graphical Models Using Advanced Neural Embeddings."**

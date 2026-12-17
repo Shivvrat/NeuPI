@@ -55,7 +55,8 @@ def make_query_masks(
         unobs_vars (sequence of int, optional): Indices of the unobserved variables.
         per_example (bool): With ratios, draw a new random split for every query instead of
             one split shared by all queries. Defaults to False.
-        seed (int, optional): Seed of the random split.
+        seed (int, optional): Seed of the random split. Without a seed the split is drawn
+            from torch's global random number generator (see `torch.manual_seed`).
         device: Device of the returned masks.
 
     Returns:
@@ -69,9 +70,10 @@ def make_query_masks(
     if unobs_vars is not None and unobs_ratio:
         raise ValueError("Give at most one of unobs_ratio and unobs_vars.")
 
+    # Without a seed, the split is drawn from torch's global random number generator, so it
+    # differs between calls and follows torch.manual_seed
     generator = torch.Generator()
-    if seed is not None:
-        generator.manual_seed(seed)
+    generator.manual_seed(seed if seed is not None else int(torch.randint(2**62, ()).item()))
 
     fixed_query = None if query_vars is None else _indices_mask(query_vars, num_vars, "query_vars")
     fixed_unobs = None if unobs_vars is None else _indices_mask(unobs_vars, num_vars, "unobs_vars")
