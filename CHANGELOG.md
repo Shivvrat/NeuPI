@@ -4,7 +4,7 @@ All notable changes to NeuPI. Versions follow [semantic versioning](https://semv
 each release is on [PyPI](https://pypi.org/project/neupi/) and
 [GitHub](https://github.com/Shivvrat/NeuPI/releases).
 
-## Unreleased
+## 1.5.1 (2026-12-16)
 
 ### Changed
 - `make_query_masks` and `QueryDataset.from_split` without `seed` draw the split from torch's
